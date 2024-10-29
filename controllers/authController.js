@@ -2,7 +2,7 @@ const { User } = require('../models');
 const jwt = require('jsonwebtoken');
 const CryptoJS = require('crypto-js');
 
-const secret = process.env.PASS_SECRETA || 'mi_secreto_super_seguro';  // Asegúrate de tener una variable de entorno
+const secret = process.env.PASS_SECRETA ;  // Asegúrate de tener una variable de entorno
 
 
 exports.login = async (req, res) => {
