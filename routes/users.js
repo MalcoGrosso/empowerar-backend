@@ -32,5 +32,19 @@ router.post('/register' ,
     userController.register
 );
 
+// Editar usuario
+router.put('/edit/:id', 
+    authtoken,
+    authRole('administrador'), // Asegura que solo un administrador pueda editar
+    userController.editUser
+);
+
+// Cambiar estado del usuario
+router.put('/delete/:id', 
+    authtoken,
+    authRole('administrador'), // Asegura que solo un administrador pueda cambiar el estado
+    userController.deleteUser
+);
+
 
 module.exports = router;

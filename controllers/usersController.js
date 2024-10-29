@@ -1,46 +1,96 @@
 const { User } = require('../models');
-
+const { Op } = require('sequelize'); // Asegúrate de importar Op
 
 exports.getUsers = async (req, res) => {
-    try {
-      const users = await User.findAll();
-      res.status(200).json(users);
-    } catch (error) {
-      res.status(500).json({ error: 'Error al obtener los usuarios' });
-    }
+  try {
+    const users = await User.findAll();
+    res.status(200).json(users);
+  } catch (error) {
+    res.status(500).json({ error: 'Error al obtener los usuarios' });
   }
+}
 
 exports.getUsuario = (req, res) => {
-    res.status(200).json({ message: 'Bienvenido, usuario' });
-  }
+  res.status(200).json({ message: 'Bienvenido, usuario' });
+}
 
 exports.getAdministrador = (req, res) => {
-    res.status(200).json({ message: 'Bienvenido, Administrador' });
-  }
+  res.status(200).json({ message: 'Bienvenido, Administrador' });
+}
 
 exports.getElectricista = (req, res) => {
-    res.status(200).json({ message: 'Bienvenido, Electricista'  });
-  }  
+  res.status(200).json({ message: 'Bienvenido, Electricista' });
+}
 
 exports.register = async (req, res) => {
   try {
     const { firstName, lastName, email, password, dni, direccion, estado, role } = req.body;
 
-    const existingUser = await User.findOne({ where: { email } });
-    if (existingUser) {
-      return res.status(400).json({ error: 'El usuario ya existe' });
+    // Verificar si el usuario ya existe por email
+    const existingUserByEmail = await User.findOne({ where: { email } });
+    if (existingUserByEmail) {
+      return res.status(400).json({ error: 'El usuario ya existe con este email' });
     }
 
+    // Verificar si el DNI ya existe
+    const existingUserByDni = await User.findOne({ where: { dni } });
+    if (existingUserByDni) {
+      return res.status(400).json({ error: 'El DNI ya está en uso.' });
+    }
+
+    // Crear nuevo usuario
     const newUser = await User.create({ firstName, lastName, email, password, dni, direccion, estado, role });
-    res.status(201).json({ message: 'Usuario registrado con éxito' });
+    res.status(201).json({ message: 'Usuario registrado con éxito', user: newUser });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error al registrar usuario' });
   }
 }
 
+// Editar usuario
+exports.editUser = async (req, res) => {
+  try {
+    const { id } = req.params; // ID del usuario a editar
+    const { firstName, lastName, email, dni, direccion, role } = req.body;
 
+    const user = await User.findByPk(id);
+    if (!user) {
+      return res.status(404).json({ error: 'Usuario no encontrado' });
+    }
 
+    // Verificar si el DNI ya existe en otro usuario (excluyendo el usuario actual)
+    const existingUserByDni = await User.findOne({ where: { dni, id: { [Op.ne]: id } } });
+    if (existingUserByDni) {
+      return res.status(400).json({ error: 'El DNI ya está en uso.' });
+    }
 
+    const existingUserByEmail = await User.findOne({ where: { email } });
+    if (existingUserByEmail) {
+      return res.status(400).json({ error: 'El usuario ya existe con este email' });
+    }
 
-  
+    await user.update({ firstName, lastName, email, dni, direccion, role });
+    res.status(200).json({ message: 'Usuario actualizado con éxito', user });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al actualizar usuario' });
+  }
+};
+
+// Cambiar estado del usuario
+exports.deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params; // ID del usuario a modificar
+
+    const user = await User.findByPk(id);
+    if (!user) {
+      return res.status(404).json({ error: 'Usuario no encontrado' });
+    }
+
+    await user.update({ estado: !user.estado }); // Cambia el estado de activo a inactivo o viceversa
+    res.status(200).json({ message: 'Estado de usuario actualizado con éxito' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al actualizar el estado del usuario' });
+  }
+};

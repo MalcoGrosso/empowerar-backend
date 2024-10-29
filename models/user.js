@@ -14,7 +14,6 @@ module.exports = (sequelize, DataTypes) => {
     email: {
       type: DataTypes.STRING,
       allowNull: false,
-      unique: true,
     },
     password: {
       type: DataTypes.STRING,
@@ -32,6 +31,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       defaultValue: true,  
       allowNull: false,
+      unique: false,
     },
     role: {
       type: DataTypes.ENUM('administrador', 'electricista', 'usuario'),  // Define los roles posibles
