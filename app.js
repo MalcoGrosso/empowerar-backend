@@ -25,7 +25,9 @@ sequelize.sync({ alter: true })  // Esto agregará o modificará las columnas au
 
 app.use('/api',require('./routes/auth'));
 app.use('/api/users',require('./routes/users'));
-
+app.use('/api/proyectos', require('./routes/proyectos'));
+app.use('/api/usuariosProyectos', require('./routes/usuariosProyectos'));
+app.use('/api/electricistasProyectos', require('./routes/electricistasProyectos'));
 
 // Iniciar el servidor
 const PORT = process.env.PORT || 3000;

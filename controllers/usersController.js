@@ -64,9 +64,12 @@ exports.editUser = async (req, res) => {
       return res.status(400).json({ error: 'El DNI ya está en uso.' });
     }
 
-    const existingUserByEmail = await User.findOne({ where: { email } });
-    if (existingUserByEmail) {
-      return res.status(400).json({ error: 'El usuario ya existe con este email' });
+    // Verificar si el correo electrónico ya está en uso por otro usuario
+    if (email !== user.email) {
+      const existingUserByEmail = await User.findOne({ where: { email } });
+      if (existingUserByEmail) {
+        return res.status(400).json({ error: 'El usuario ya existe con este email' });
+      }
     }
 
     await user.update({ firstName, lastName, email, dni, direccion, role });

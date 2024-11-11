@@ -1,4 +1,3 @@
-'use strict';
 const bcrypt = require('bcryptjs');
 
 module.exports = (sequelize, DataTypes) => {
@@ -14,6 +13,7 @@ module.exports = (sequelize, DataTypes) => {
     email: {
       type: DataTypes.STRING,
       allowNull: false,
+      unique: false, 
     },
     password: {
       type: DataTypes.STRING,
@@ -22,6 +22,7 @@ module.exports = (sequelize, DataTypes) => {
     dni: {
       type: DataTypes.STRING,
       allowNull: false,
+      unique: false, // Asegura que el DNI sea único en la base de datos
     },
     direccion: {
       type: DataTypes.STRING,
@@ -31,7 +32,6 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.BOOLEAN,
       defaultValue: true,  
       allowNull: false,
-      unique: false,
     },
     role: {
       type: DataTypes.ENUM('administrador', 'electricista', 'usuario'),  // Define los roles posibles
@@ -48,9 +48,25 @@ module.exports = (sequelize, DataTypes) => {
     }
   });
 
+  // Método de instancia para verificar la contraseña
   User.prototype.checkPassword = async function(password) {
     return bcrypt.compare(password, this.password);
   };
+
+  // Asociación con la tabla usuariosProyectos
+  User.associate = (models) => {
+    User.hasOne(models.usuariosProyectos, {
+      foreignKey: 'userId',
+      as: 'proyectoPago' // Alias para la relación en caso de acceso a los datos relacionados
+    });
+  };
+
+  // Asociación con la tabla electricistasProyectos
+  User.hasMany(sequelize.models.electricistasProyectos, {  // Relación 'hasMany' para indicar que un electricista puede tener muchos proyectos
+    foreignKey: 'electricistaId',
+    as: 'proyectos',  // Alias para referirse a esta relación
+  });
+
 
   return User;
 };
