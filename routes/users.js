@@ -6,7 +6,7 @@ const userController = require('../controllers/usersController');
 
 router.get('/allUsers' , 
     authtoken,
-    authRole('administrador'),
+    authRole('administrador', 'usuario'),
     userController.getUsers
 );
 
