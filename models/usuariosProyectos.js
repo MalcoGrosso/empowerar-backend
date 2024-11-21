@@ -22,6 +22,12 @@ module.exports = (sequelize, DataTypes) => {
             },
             as: 'usuario',
         });
+
+        // Asociación con el modelo Reclamo
+        usuariosProyectos.hasMany(models.Reclamo, {
+            foreignKey: 'usuariosProyectosId',
+                as: 'reclamos'
+        });
     };
 
     return usuariosProyectos;

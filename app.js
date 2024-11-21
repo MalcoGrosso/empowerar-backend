@@ -28,6 +28,8 @@ app.use('/api/users',require('./routes/users'));
 app.use('/api/proyectos', require('./routes/proyectos'));
 app.use('/api/usuariosProyectos', require('./routes/usuariosProyectos'));
 app.use('/api/electricistasProyectos', require('./routes/electricistasProyectos'));
+app.use('/api/reclamos', require('./routes/reclamos'));
+app.use('/api/reclamos/detalle', require('./routes/mensajeReclamoRoutes'));
 
 // Iniciar el servidor
 const PORT = process.env.PORT || 3000;

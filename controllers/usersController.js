@@ -3,15 +3,20 @@ const { Op } = require('sequelize'); // Asegúrate de importar Op
 
 exports.getUsers = async (req, res) => {
   try {
-    const users = await User.findAll();
-    res.status(200).json(users);
+    if(req.user.role === 'administrador'){
+      const users = await User.findAll();
+      res.status(200).json(users);
+    } else
+      {res.status(200).json(req.user);}
+    
   } catch (error) {
     res.status(500).json({ error: 'Error al obtener los usuarios' });
   }
 }
 
-exports.getUsuario = (req, res) => {
-  res.status(200).json({ message: 'Bienvenido, usuario' });
+
+exports.getUsuario = async (req, res) => {
+  res.status(200).json({ message: 'Bienvenido, Usuario' });
 }
 
 exports.getAdministrador = (req, res) => {

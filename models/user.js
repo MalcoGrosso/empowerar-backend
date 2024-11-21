@@ -53,20 +53,22 @@ module.exports = (sequelize, DataTypes) => {
     return bcrypt.compare(password, this.password);
   };
 
-  // Asociación con la tabla usuariosProyectos
+  // Asociación con otras tablas
   User.associate = (models) => {
+    // Asociación con 'usuariosProyectos'
     User.hasOne(models.usuariosProyectos, {
       foreignKey: 'userId',
-      as: 'proyectoPago' // Alias para la relación en caso de acceso a los datos relacionados
+      as: 'proyectoPago',
     });
+
+    // Asociación con 'electricistasProyectos'
+    User.hasMany(models.electricistasProyectos, { 
+      foreignKey: 'electricistaId',
+      as: 'proyectos',  
+    });
+
+   
   };
-
-  // Asociación con la tabla electricistasProyectos
-  User.hasMany(sequelize.models.electricistasProyectos, {  // Relación 'hasMany' para indicar que un electricista puede tener muchos proyectos
-    foreignKey: 'electricistaId',
-    as: 'proyectos',  // Alias para referirse a esta relación
-  });
-
 
   return User;
 };

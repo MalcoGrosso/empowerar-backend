@@ -86,9 +86,13 @@ exports.getUsuariosPorProyecto = async (req, res) => {
             ],
         });
 
-        if (usuariosAsignados.length === 0) {
-            return res.status(404).json({ error: 'No hay usuarios asignados a este proyecto' });
-        }
+        
+
+              // Si no hay electricistas asignados, retornar un arreglo vacío con un mensaje
+      if (usuariosAsignados.length === 0) {
+        return res.status(200).json([]); // Respuesta vacía
+    }
+
 
         res.status(200).json(usuariosAsignados);
     } catch (error) {
@@ -120,8 +124,9 @@ exports.getElectricistasPorProyecto = async (req, res) => {
           ],
       });
 
+      // Si no hay electricistas asignados, retornar un arreglo vacío con un mensaje
       if (electricistasAsignados.length === 0) {
-          return res.status(404).json({ error: 'No hay electricistas asignados a este proyecto' });
+          return res.status(200).json([]); // Respuesta vacía
       }
 
       res.status(200).json(electricistasAsignados);
