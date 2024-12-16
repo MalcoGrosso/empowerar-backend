@@ -28,6 +28,13 @@ module.exports = (sequelize, DataTypes) => {
             foreignKey: 'usuariosProyectosId',
                 as: 'reclamos'
         });
+
+        // Relación con Mantenimientos
+        usuariosProyectos.hasMany(models.Mantenimientos, {
+            foreignKey: 'usuariosProyectosId',
+            as: 'mantenimientos', // Alias para acceder a los mantenimientos asociados
+        });
+        
     };
 
     return usuariosProyectos;

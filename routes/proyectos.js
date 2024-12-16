@@ -15,7 +15,7 @@ router.post('/crearProyecto',
 // Ruta para obtener todos los proyectos
 router.get('/allProyectos',
     authtoken,
-    authRole('administrador'),
+    authRole('administrador','electricista'),
     proyectosController.obtenerProyectos);
 
 // Ruta para obtener un proyecto por ID
@@ -38,12 +38,18 @@ router.delete('/:id',
     
 router.get('/:proyectoId/usuarios', 
     authtoken,
-    authRole('administrador'),
+    authRole('administrador','electricista'),
     proyectosController.getUsuariosPorProyecto);
 
 router.get('/:proyectoId/electricistas', 
     authtoken,
     authRole('administrador'),
     proyectosController.getElectricistasPorProyecto);    
+
+router.get('/asd/electricista', 
+    authtoken,
+    authRole('administrador','electricista'),
+    proyectosController.getProyectosElectricista);
+
 
 module.exports = router;
