@@ -1,5 +1,6 @@
 const { User } = require('../models');
 const { Op } = require('sequelize'); // Asegúrate de importar Op
+const bcrypt = require('bcryptjs');
 
 exports.getUsers = async (req, res) => {
   try {
@@ -56,7 +57,7 @@ exports.register = async (req, res) => {
 exports.editUser = async (req, res) => {
   try {
     const { id } = req.params; // ID del usuario a editar
-    const { firstName, lastName, email, dni, direccion, role } = req.body;
+    const { firstName, lastName, email, dni, direccion, role, password } = req.body;
 
     const user = await User.findByPk(id);
     if (!user) {
@@ -77,7 +78,16 @@ exports.editUser = async (req, res) => {
       }
     }
 
-    await user.update({ firstName, lastName, email, dni, direccion, role });
+    // Si se proporciona una nueva contraseña, encriptarla
+    if (password) {
+      const salt = await bcrypt.genSalt(10); // Generar un salt
+      const hashedPassword = await bcrypt.hash(password, salt); // Encriptar la contraseña
+      await user.update({ firstName, lastName, email, dni, direccion, role, password: hashedPassword });
+    } else {
+      // Si no se proporciona una nueva contraseña, solo actualizar los demás campos
+      await user.update({ firstName, lastName, email, dni, direccion, role });
+    }
+
     res.status(200).json({ message: 'Usuario actualizado con éxito', user });
   } catch (error) {
     console.error(error);

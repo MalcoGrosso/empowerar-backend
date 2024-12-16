@@ -19,6 +19,11 @@ module.exports = (sequelize, DataTypes) => {
             },
             as: 'electricista',
         });
+
+        electricistasProyectos.hasMany(models.Mantenimientos, {
+            foreignKey: 'electricistasProyectosId',
+            as: 'mantenimientos',
+        });
     };
 
     return electricistasProyectos;

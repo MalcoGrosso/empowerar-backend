@@ -135,3 +135,41 @@ exports.getElectricistasPorProyecto = async (req, res) => {
       res.status(500).json({ error: 'Error al obtener los electricistas asignados al proyecto' });
   }
 };
+
+// Obtener todos los proyectos asignados al electricista logueado
+exports.getProyectosElectricista = async (req, res) => {
+  try {
+    // Obtener el ID del usuario logueado desde el token o sesión
+    const { id: electricistaId } = req.user; // Asegúrate de que el middleware de autenticación asigne el usuario logueado a req.user
+
+    // Verificar que el usuario sea un electricista
+    const electricista = await User.findByPk(electricistaId);
+    if (!electricista || electricista.role !== 'electricista') {
+      return res.status(403).json({ error: 'No tienes permisos para esta acción' });
+    }
+
+    // Buscar todos los proyectos asignados al electricista
+    const proyectosAsignados = await electricistasProyectos.findAll({
+      where: { electricistaId }, // Filtrar por el electricista logueado
+      include: [
+        {
+          model: Proyectos,
+          as: 'proyecto', // Asegúrate de que este alias coincida con el definido en el modelo
+          attributes: ['id', 'nombre', 'descripcion', 'provincia', 'localidad', 'alias_pago'], // Atributos del proyecto
+        }
+      ],
+    });
+
+    // Mapear los resultados para devolver el id de la relación electricistasProyectos y los datos del proyecto
+    const proyectos = proyectosAsignados.map((asignacion) => ({
+      proyecto: asignacion.proyecto,
+      electricistasProyectosId: asignacion.id, // Aquí agregas el id de la relación
+    }));
+
+    // Retornar la lista de proyectos con el id de la relación
+    res.status(200).json(proyectos);
+  } catch (error) {
+    console.error('Error al obtener los proyectos del electricista logueado:', error);
+    res.status(500).json({ error: 'Error al obtener los proyectos del electricista' });
+  }
+};
