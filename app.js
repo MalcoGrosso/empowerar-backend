@@ -11,7 +11,7 @@ app.use(cors({
   credentials: true
 }));
 
-const secret = 'mi_secreto_super_seguro';  // Idealmente debería estar en una variable de entorno (env)
+const secret = 'mi_secreto_super_seguro'; 
 
 const sequelize = require('./models').sequelize;
 
@@ -31,7 +31,7 @@ app.use('/api/electricistasProyectos', require('./routes/electricistasProyectos'
 app.use('/api/reclamos', require('./routes/reclamos'));
 app.use('/api/reclamos/detalle', require('./routes/mensajeReclamoRoutes'));
 app.use('/api/mantenimientos', require('./routes/mantenimientos'));
-
+app.use('/api/pagos', require('./routes/pagos'));
 
 // Iniciar el servidor
 const PORT = process.env.PORT || 3000;
