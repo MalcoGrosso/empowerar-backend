@@ -1,36 +1,11 @@
 const schedule = require('node-schedule');
 const { Op } = require('sequelize');
 const { Pagos, usuariosProyectos } = require('../models');
+const { MercadoPagoConfig, Preference, Payment } = require('mercadopago');
+const mercadoP = process.env.mercado_P;
 
-// Crear un nuevo pago
-exports.crearPago = async (req, res) => {
-    try {
-        const { usuariosProyectosId } = req.body;
-
-        // Verificar que el usuario-proyecto exista
-        const usuarioProyecto = await usuariosProyectos.findByPk(usuariosProyectosId);
-        if (!usuarioProyecto) {
-            return res.status(404).json({ message: 'El usuario-proyecto especificado no existe.' });
-        }
-
-        // Obtener el montoPago del usuario-proyecto
-        const monto = usuarioProyecto.montoPago;
-
-        // Crear el pago con el estado 'pendiente', el monto y el comprobante vacío
-        const nuevoPago = await Pagos.create({
-            usuariosProyectosId,
-            monto,
-            comprobante: '', // Comprobante vacío al crear el pago
-            interes: false,
-            estado: 'pendiente', // El estado siempre será 'pendiente' al crearlo
-        });
-
-        res.status(201).json({ message: 'Pago creado exitosamente.', data: nuevoPago });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Error al crear el pago.', error });
-    }
-};
+// Configuración de Mercado Pago
+const mercadoPago = new MercadoPagoConfig({ accessToken: mercadoP });
 
 // Actualizar un pago (para llenar el comprobante)
 exports.actualizarPago = async (req, res) => {
@@ -101,7 +76,7 @@ async function crearPagosAutomaticos() {
     }
 }
 
-/*
+
 
 schedule.scheduleJob('0 0 1 * *', () => {
     console.log('Ejecutando la tarea de pagos automáticos...');
@@ -137,7 +112,7 @@ schedule.scheduleJob('0 0 11 * *', async () => {
     }
 });
 
-*/
+
 
 // Obtener los pagos de un usuario
 exports.obtenerPagosDeUsuario = async (req, res) => {
@@ -194,5 +169,125 @@ exports.obtenerPagosDeUsuarioAdmin = async (req, res) => {
     } catch (error) {
         console.error('Error al obtener los pagos del usuario para el administrador:', error);
         res.status(500).json({ message: 'Error al obtener los pagos del usuario.', error });
+    }
+};
+
+// Crear un nuevo pago
+exports.crearPago = async (req, res) => {
+    try {
+        const { usuariosProyectosId } = req.body;
+
+        // Verificar que el usuario-proyecto exista
+        const usuarioProyecto = await usuariosProyectos.findByPk(usuariosProyectosId);
+        if (!usuarioProyecto) {
+            return res.status(404).json({ message: 'El usuario-proyecto especificado no existe.' });
+        }
+
+        const monto = usuarioProyecto.montoPago;
+
+        // Crear el pago con el estado 'pendiente'
+        const nuevoPago = await Pagos.create({
+            usuariosProyectosId,
+            monto,
+            comprobante: '',
+            interes: false,
+            estado: 'pendiente',
+        });
+
+        res.status(201).json({ message: 'Pago creado exitosamente.', data: nuevoPago });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Error al crear el pago.', error });
+    }
+};
+
+
+// Generar un link de pago con Mercado Pago
+exports.generarPago = async (req, res) => {
+    try {
+        console.log(req.body)
+        const { id } = req.body;
+
+        // Buscar el pago correspondiente al usuariosProyectosId
+        const pago = await Pagos.findOne({ where: { id } });
+
+        if (!pago) {
+            return res.status(404).json({ message: 'No se encontró un pago asociado a este usuario-proyecto.' });
+        }
+
+        const monto = parseFloat(pago.monto); // Asegurar que el monto sea un número válido
+
+        // Obtener el mes y el año desde createdAt en español
+        const fechaPago = new Date(pago.createdAt);
+        const mesAnio = fechaPago.toLocaleString('es-ES', { month: 'long', year: 'numeric' });
+
+        // Crear preferencia de pago en Mercado Pago
+        const preference = new Preference(mercadoPago);
+        const response = await preference.create({
+            body: {
+                items: [
+                    {
+                        title: `Empowerar Pago - ${mesAnio}`,
+                        quantity: 1,
+                        currency_id: "ARS",
+                        unit_price: monto,
+                    }
+                ],
+                back_urls: {
+                    success: "http://localhost:3039/dashboard/pagos",
+                    failure: "http://localhost:3039/dashboard/pagos",
+                    pending: "http://localhost:3039/dashboard/pagos"
+                },
+                auto_return: "approved",
+                external_reference: `${id}`,
+                notification_url: "https://dce3-148-222-130-234.ngrok-free.app/api/pagos/webhook"
+            }
+        });
+
+        // Enviar el preferenceId al frontend
+        res.status(200).json({
+            message: "Link de pago generado exitosamente.",
+            preferenceId: response.id, // Enviar el preferenceId
+        });
+
+    } catch (error) {
+        console.error("Error al generar el pago:", error);
+        res.status(500).json({ message: "Error al generar el pago.", error });
+    }
+};
+
+exports.webhookMercadoPago = async (req, res) => {
+    try {
+        const paymentId = req.query['data.id'];
+        if (!paymentId) {
+            return res.status(400).json({ message: 'ID de pago no recibido' });
+        }
+
+        const payment = new Payment(mercadoPago);
+        const paymentResponse = await payment.get({ id: paymentId });
+        console.log(paymentResponse);
+        if (paymentResponse.status === 'approved') {
+            const id = paymentResponse.external_reference;
+
+            const pagoPendiente = await Pagos.findOne({
+                where: { 
+                    id, 
+                    estado: 'pendiente' 
+                }
+            });
+
+            if (pagoPendiente) {
+                await pagoPendiente.update({
+                    estado: 'pagado',
+                    comprobante: `https://www.mercadopago.com.ar/tools/receipt-view/${paymentResponse.id}?origin=activities`
+                });
+                console.log(`Pago confirmado para el usuarioProyecto ID: ${id}`);
+            }
+        }
+
+        res.sendStatus(200);
+    } catch (error) {
+        console.error("Error en el webhook de Mercado Pago:", error);
+        res.status(500).json({ message: "Error en el webhook.", error });
     }
 };
