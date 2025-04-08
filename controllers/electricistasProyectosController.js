@@ -41,7 +41,7 @@ exports.createElectricistaProyecto = async (req, res) => {
     }
 
     if (electricista.role !== 'electricista') {
-      return res.status(400).json({ error: 'El electricista no tiene el rol adecuado', role: electricista.role });
+      return res.status(400).json({ error: 'El usuario seleccionado no tiene el rol adecuado', role: electricista.role });
     }
 
     // Verificar si el electricista ya está asignado al proyecto
