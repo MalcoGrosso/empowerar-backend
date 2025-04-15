@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const CryptoJS = require('crypto-js');
+require('dotenv').config();
 
 const secret = process.env.PASS_SECRETA ;  // Asegúrate de tener una variable de entorno
 

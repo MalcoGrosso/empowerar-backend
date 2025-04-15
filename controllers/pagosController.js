@@ -2,10 +2,10 @@ const schedule = require('node-schedule');
 const { Op } = require('sequelize');
 const { Pagos, usuariosProyectos } = require('../models');
 const { MercadoPagoConfig, Preference, Payment } = require('mercadopago');
-const mercadoP = process.env.mercado_P;
+require('dotenv').config();
 
 // Configuración de Mercado Pago
-const mercadoPago = new MercadoPagoConfig({ accessToken: mercadoP });
+const mercadoPago = new MercadoPagoConfig({ accessToken: process.env.MERCADO_PAGO_AT });
 
 // Actualizar un pago (para llenar el comprobante)
 exports.actualizarPago = async (req, res) => {
@@ -234,9 +234,9 @@ exports.generarPago = async (req, res) => {
                     }
                 ],
                 back_urls: {
-                    success: "http://localhost:3039/dashboard/pagos",
-                    failure: "http://localhost:3039/dashboard/pagos",
-                    pending: "http://localhost:3039/dashboard/pagos"
+                    success: `${process.env.FRONTEND_URL}/dashboard/pagos`,
+                    failure: `${process.env.FRONTEND_URL}/dashboard/pagos`,
+                    pending: `${process.env.FRONTEND_URL}/dashboard/pagos`
                 },
                 auto_return: "approved",
                 external_reference: `${id}`,

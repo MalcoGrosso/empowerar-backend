@@ -1,6 +1,7 @@
 const { MensajeReclamo, Reclamo, User, usuariosProyectos } = require('../models');
 const jwt = require('jsonwebtoken'); // Importa el módulo jwt
 const { decryptToken } = require('../controllers/authController'); // Importamos la función para desencriptar el token
+require("dotenv").config();
 
 // Crear un nuevo mensaje asociado a un reclamo
 const crearMensaje = async (req, res) => {

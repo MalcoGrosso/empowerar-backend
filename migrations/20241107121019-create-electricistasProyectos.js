@@ -27,7 +27,7 @@ module.exports = {
           key: 'id',
         },
         onUpdate: 'CASCADE',
-        onDelete: 'SET NULL',  // Cambié a SET NULL para evitar problemas con claves no existentes
+        onDelete: 'CASCADE',  // Cambié a SET NULL para evitar problemas con claves no existentes
       },
       createdAt: {
         type: Sequelize.DATE,

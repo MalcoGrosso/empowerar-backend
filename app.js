@@ -8,7 +8,7 @@ const cors = require('cors');
 const app = express();
 app.use(express.json());
 app.use(cors({
-  origin: 'http://localhost:3039', // Dominio donde está corriendo tu frontend en desarrollo
+  origin: process.env.FRONTEND_URL,
   credentials: true
 }));
 
