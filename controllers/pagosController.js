@@ -76,14 +76,16 @@ async function crearPagosAutomaticos() {
     }
 }
 
+const ruleCrearPagosAutomaticos = new schedule.RecurrenceRule();
+ruleCrearPagosAutomaticos.date = 1;
 
 
-schedule.scheduleJob('0 0 1 * *', () => {
+schedule.scheduleJob(process.env.CRON_CREATE_PAGO, () => {
     console.log('Ejecutando la tarea de pagos automáticos...');
     crearPagosAutomaticos();
 });
 
-schedule.scheduleJob('0 0 11 * *', async () => {
+schedule.scheduleJob(process.env.CRON_UPDATE_INTERES_PAGO, async () => {
     try {
         // Obtener los pagos pendientes de los usuarios
         const pagosPendientes = await Pagos.findAll({
