@@ -242,7 +242,7 @@ exports.generarPago = async (req, res) => {
                 },
                 auto_return: "approved",
                 external_reference: `${id}`,
-                notification_url: "https://dce3-148-222-130-234.ngrok-free.app/api/pagos/webhook"
+                notification_url: `https://${process.env.FRONTEND_URL}.ngrok-free.app/api/pagos/webhook`
             }
         });
 
