@@ -5,7 +5,13 @@ const bcrypt = require('bcryptjs');
 exports.getUsers = async (req, res) => {
   try {
     if(req.user.role === 'administrador'){
-      const users = await User.findAll();
+      const users = await User.findAll({
+        where: {
+          id: {
+            [Op.ne]: 1000 // ignora usuario admin 1000
+          }
+        }
+      });
       res.status(200).json(users);
     } else
       {res.status(200).json(req.user);}
