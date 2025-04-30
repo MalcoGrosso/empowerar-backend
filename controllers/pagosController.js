@@ -1,7 +1,8 @@
 const schedule = require('node-schedule');
 const { Op } = require('sequelize');
-const { Pagos, usuariosProyectos } = require('../models');
+const { Pagos, usuariosProyectos, Proyectos} = require('../models');
 const { MercadoPagoConfig, Preference, Payment } = require('mercadopago');
+
 require('dotenv').config();
 
 // Configuración de Mercado Pago
@@ -76,15 +77,72 @@ async function crearPagosAutomaticos() {
     }
 }
 
-const ruleCrearPagosAutomaticos = new schedule.RecurrenceRule();
-ruleCrearPagosAutomaticos.date = 1;
 
+async function crearInteresAuto() {
+    try {
+        // Obtener los pagos pendientes de los usuarios
+        const pagosPendientes = await Pagos.findAll({
+            where: {
+                estado: 'pendiente', // Solo pagos con estado pendiente
+                interes: false, // Solo pagos que aún no tienen interés
+            },
+        });
 
-schedule.scheduleJob(process.env.CRON_CREATE_PAGO, () => {
+        console.log(`Se encontraron ${pagosPendientes.length} pagos pendientes.`);
+
+        // Iterar sobre cada pago pendiente
+        for (const pago of pagosPendientes) {
+            // Buscar el usuarioProyecto asociado al pago
+            const usuarioProyecto = await usuariosProyectos.findOne({
+                where: {
+                    id: pago.usuariosProyectosId, // Usar el ID de usuarioProyecto asociado al pago
+                },
+                include: [
+                    {
+                        model: Proyectos,
+                        as: 'proyecto', // Incluir el proyecto relacionado
+                        attributes: ['montoInteres'], // Obtener el campo montoInteres del proyecto
+                    },
+                ],
+            });
+
+            if (!usuarioProyecto) {
+                console.log(`No se encontró usuarioProyecto para el pago con ID: ${pago.id}`);
+                continue; // Si no se encuentra el usuarioProyecto, continuar con el siguiente pago
+            }
+
+            // Obtener la tasa de interés del proyecto
+            const tasaInteres = usuarioProyecto.proyecto.montoInteres / 100; // Suponiendo que montoInteres es un valor en porcentaje
+
+            // Calcular el nuevo monto con el interés
+            const nuevoMonto = pago.monto * (1 + tasaInteres);
+
+            // Actualizar el pago con el interés y el nuevo monto
+            await pago.update({
+                monto: nuevoMonto, // Nuevo monto con el interés añadido
+                interes: true, // Cambiar el interés a true
+            });
+
+            console.log(`Pago actualizado para el usuarioProyecto ID: ${pago.usuariosProyectosId}, nuevo monto: ${nuevoMonto}`);
+        }
+    } catch (error) {
+        console.error('Error al actualizar los pagos:', error);
+    }
+}
+
+schedule.scheduleJob('* * * * *', () => {
     console.log('Ejecutando la tarea de pagos automáticos...');
     crearPagosAutomaticos();
+    
 });
 
+schedule.scheduleJob('*/2 * * * *', () => {
+    console.log('Ejecutando la tarea de intereses automáticos...');
+    crearInteresAuto();
+});
+
+
+/*
 schedule.scheduleJob(process.env.CRON_UPDATE_INTERES_PAGO, async () => {
     try {
         // Obtener los pagos pendientes de los usuarios
@@ -97,17 +155,40 @@ schedule.scheduleJob(process.env.CRON_UPDATE_INTERES_PAGO, async () => {
 
         console.log(`Se encontraron ${pagosPendientes.length} pagos pendientes.`);
 
+        // Iterar sobre cada pago pendiente
         for (const pago of pagosPendientes) {
-            // Calcular el nuevo monto con el 10% de interés
-            const nuevoMonto = pago.monto * 1.10;
+            // Buscar el usuarioProyecto asociado al pago
+            const usuarioProyecto = await usuariosProyectos.findOne({
+                where: {
+                    id: pago.usuariosProyectosId, // Usar el ID de usuarioProyecto asociado al pago
+                },
+                include: [
+                    {
+                        model: Proyectos,
+                        as: 'proyecto', // Incluir el proyecto relacionado
+                        attributes: ['montoInteres'], // Obtener el campo montoInteres del proyecto
+                    },
+                ],
+            });
+
+            if (!usuarioProyecto) {
+                console.log(`No se encontró usuarioProyecto para el pago con ID: ${pago.id}`);
+                continue; // Si no se encuentra el usuarioProyecto, continuar con el siguiente pago
+            }
+
+            // Obtener la tasa de interés del proyecto
+            const tasaInteres = usuarioProyecto.proyecto.montoInteres / 100; // Suponiendo que montoInteres es un valor en porcentaje
+
+            // Calcular el nuevo monto con el interés
+            const nuevoMonto = pago.monto * (1 + tasaInteres);
 
             // Actualizar el pago con el interés y el nuevo monto
             await pago.update({
-                monto: nuevoMonto, // Nuevo monto con el 10% añadido
+                monto: nuevoMonto, // Nuevo monto con el interés añadido
                 interes: true, // Cambiar el interés a true
             });
 
-            console.log(`Pago actualizado para el usuarioProyecto ID: ${pago.usuariosProyectosId}`);
+            console.log(`Pago actualizado para el usuarioProyecto ID: ${pago.usuariosProyectosId}, nuevo monto: ${nuevoMonto}`);
         }
     } catch (error) {
         console.error('Error al actualizar los pagos:', error);
@@ -115,6 +196,7 @@ schedule.scheduleJob(process.env.CRON_UPDATE_INTERES_PAGO, async () => {
 });
 
 
+*/
 
 // Obtener los pagos de un usuario
 exports.obtenerPagosDeUsuario = async (req, res) => {

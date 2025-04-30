@@ -9,14 +9,17 @@ exports.login = async (req, res) => {
   try {
     const { dni, password } = req.body;
     const user = await User.findOne({ where: { dni } });
-
     if (!user) {
-      return res.status(404).json({ error: 'Usuario no encontrado' });
+      return res.status(404).json({ error: 'Error al iniciar sesión. Verifica tus credenciales.' });
+    }
+
+    if (user.estado === 0 || user.estado === false) {
+      return res.status(403).json({ error: 'Usuario deshabilitado' });
     }
 
     const validPassword = await user.checkPassword(password);
     if (!validPassword) {
-      return res.status(401).json({ error: 'Contraseña incorrecta' });
+      return res.status(401).json({ error: 'Error al iniciar sesión. Verifica tus credenciales.' });
     }
 
     // Crear el payload incluyendo el nombre y apellido
