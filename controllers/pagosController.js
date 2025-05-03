@@ -130,13 +130,13 @@ async function crearInteresAuto() {
     }
 }
 
-schedule.scheduleJob('* * * * *', () => {
+schedule.scheduleJob(process.env.CRON_CREATE_PAGO, () => {
     console.log('Ejecutando la tarea de pagos automáticos...');
     crearPagosAutomaticos();
     
 });
 
-schedule.scheduleJob('*/2 * * * *', () => {
+schedule.scheduleJob(process.env.CRON_UPDATE_INTERES_PAGO, () => {
     console.log('Ejecutando la tarea de intereses automáticos...');
     crearInteresAuto();
 });
@@ -324,7 +324,7 @@ exports.generarPago = async (req, res) => {
                 },
                 auto_return: "approved",
                 external_reference: `${id}`,
-                notification_url: `https://${process.env.FRONTEND_URL}.ngrok-free.app/api/pagos/webhook`
+                notification_url: `${process.env.API_URL}/pagos/webhook`
             }
         });
 

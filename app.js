@@ -7,40 +7,11 @@ const { rateLimit } = require('express-rate-limit');
 
 const app = express();
 
-app.post('/api/login', rateLimit({
-  windowMs: 10 * 60 * 1000,
-  max: 10,
-  message: 'Demasiados intentos de login. Intente mas tarde.',
-}));
-
-app.use('/api/', rateLimit({
-  windowMs: 1 * 60 * 1000,
-  max: 20,
-  message: 'Demasiadas solicitudes, aguarde un momento.',
-}));
-
 app.use(express.json());
 
-const allowedOrigins = [
-  'http://192.168.56.10', // TESTING LOCAL
-//  'http://localhost',
-//  'http://localhost:3039', // Para desarrollo local
-  process.env.FRONTEND_URL
-];
-
 app.use(cors({
-  origin: function (origin, callback) {
-    console.log('Solicitud con Origin:', origin);
-    // Permitir requests sin origin (Postman, curl, etc.)
-    if (!origin) return callback(null, true);
-
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    } else {
-      return callback(new Error('CORS no permitido para esta fuente'));
-    }
-  },
-  credentials: true, // Solo si usás cookies o auth que lo requiera
+  origin: process.env.FRONTEND_URL,
+  credentials: true
 }));
 
 const sequelize = require('./models').sequelize;
@@ -52,6 +23,16 @@ sequelize.sync({ alter: true })  // Esto agregará o modificará las columnas au
   .catch((err) => {
     console.error('Error al sincronizar la base de datos:', err);
   });
+
+app.get(
+  '/api/health', 
+  rateLimit({
+    windowMs: 1 * 60 * 1000,
+    max: 5,
+    message: 'Demasiadas solicitudes, aguarde un momento.',
+  }),
+  (req, res) => {res.status(200).send('OK')},
+)
 
 app.use('/api',require('./routes/auth'));
 app.use('/api/users',require('./routes/users'));
