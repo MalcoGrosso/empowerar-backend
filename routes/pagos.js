@@ -8,7 +8,9 @@ const {
     obtenerPagosDeUsuario, 
     obtenerPagosDeUsuarioAdmin, 
     generarPago,
-    webhookMercadoPago 
+    webhookMercadoPago,
+    crearPagosManual,
+    crearInteresManual,
 } = require('../controllers/pagosController');
 
 // Ruta para crear un nuevo pago
@@ -38,5 +40,12 @@ router.post('/generarPago',
 
 // Ruta para recibir el webhook de Mercado Pago (notificación de pago)
 router.post('/webhook', webhookMercadoPago);
+
+// Ruta para realizar la creacion de pagos sin cronJob
+router.get('/manual/all', crearPagosManual);
+
+// Ruta para realizar la actualizacion de intereses de pagos sin cronJob
+router.get('/manual/interes', crearInteresManual);
+
 
 module.exports = router;

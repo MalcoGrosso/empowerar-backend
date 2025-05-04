@@ -32,6 +32,18 @@ exports.actualizarPago = async (req, res) => {
     }
 };
 
+exports.crearPagosManual = async (req, res) => {
+  console.log('Ejecutando MANUALMENTE la tarea de pagos automáticos...');
+  await crearPagosAutomaticos()
+  res.status(500).json({ message: 'Ejecucion de creacion de pagos manual realizada.'})
+}
+
+exports.crearInteresManual = async (req, res) => {
+  console.log('Ejecutando MANUALMENTE la tarea de intereses automáticos...');
+  await crearInteresAuto()
+  res.status(500).json({ message: 'Ejecucion de actualizacion de pagos por interes realizada.'})
+}
+
 async function crearPagosAutomaticos() {
     try {
         // Obtener todos los usuariosProyectos
