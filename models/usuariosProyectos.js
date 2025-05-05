@@ -4,6 +4,14 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.DECIMAL(10, 2),
             allowNull: false,
         },
+        montoCuota: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+        },
+        montoAhorrado: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+        },
     });
 
     usuariosProyectos.associate = (models) => {

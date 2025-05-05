@@ -24,7 +24,7 @@ app.use(express.json());
 const allowedOrigins = [
   'http://192.168.56.10', // TESTING LOCAL
 //  'http://localhost',
-//  'http://localhost:3039', // Para desarrollo local
+  'http://localhost:3039', // Para desarrollo local
   process.env.FRONTEND_URL
 ];
 

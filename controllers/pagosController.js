@@ -130,13 +130,13 @@ async function crearInteresAuto() {
     }
 }
 
-schedule.scheduleJob('* * * * *', () => {
+schedule.scheduleJob('0 0 1 * *', () => {
     console.log('Ejecutando la tarea de pagos automáticos...');
     crearPagosAutomaticos();
     
 });
 
-schedule.scheduleJob('*/2 * * * *', () => {
+schedule.scheduleJob('0 0 1 * *', () => {
     console.log('Ejecutando la tarea de intereses automáticos...');
     crearInteresAuto();
 });
@@ -211,11 +211,11 @@ exports.obtenerPagosDeUsuario = async (req, res) => {
                     where: {
                         userId: userId, // Filtrar los pagos solo por el usuario logueado
                     },
-                    attributes: [] // No es necesario traer atributos de usuariosProyectos si solo nos interesa el pago
+                    attributes: ['montoCuota', 'montoAhorrado'] // No es necesario traer atributos de usuariosProyectos si solo nos interesa el pago
                 }
             ],
         });
-
+        
         if (pagos.length > 0) {
             res.json(pagos); // Responder con los pagos si existen
         } else {
@@ -244,7 +244,7 @@ exports.obtenerPagosDeUsuarioAdmin = async (req, res) => {
                 }
             ],
         });
-
+        
         if (pagos.length > 0) {
             res.json(pagos); // Responder con los pagos si existen
         } else {
@@ -289,7 +289,7 @@ exports.crearPago = async (req, res) => {
 // Generar un link de pago con Mercado Pago
 exports.generarPago = async (req, res) => {
     try {
-        console.log(req.body)
+        
         const { id } = req.body;
 
         // Buscar el pago correspondiente al usuariosProyectosId

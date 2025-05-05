@@ -33,6 +33,14 @@ module.exports = {
         type: Sequelize.DECIMAL(10, 2),
         allowNull: false,
       },
+      montoCuota: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+      },
+      montoAhorrado: {
+        type: Sequelize.INTEGER,
+        allowNull: false,
+      },
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,
