@@ -25,8 +25,7 @@ exports.getUsuariosProyectos = async (req, res) => {
 
 // Crear una nueva relación usuario-proyecto
 exports.createUsuarioProyecto = async (req, res) => {
-  const { dni, proyectoId, montoPago } = req.body; // Obtener el DNI desde la solicitud
-  
+  const { dni, proyectoId, montoPago, montoCuota, montoAhorrado } = req.body; // Obtener el DNI desde la solicitud
   try {
       // Verificar que el proyecto exista
       const proyecto = await Proyectos.findByPk(proyectoId);
@@ -64,7 +63,7 @@ exports.createUsuarioProyecto = async (req, res) => {
       }
 
       // Crear la relación usuario-proyecto
-      const usuarioProyecto = await usuariosProyectos.create({ userId: user.id, proyectoId, montoPago });
+      const usuarioProyecto = await usuariosProyectos.create({ userId: user.id, proyectoId, montoPago, montoCuota, montoAhorrado });
       return res.status(201).json(usuarioProyecto);
   } catch (error) {
       console.error('Error interno:', error);
@@ -108,7 +107,9 @@ exports.getUsuarioProyecto = async (req, res) => {
 // Editar una relación usuario-proyecto
 exports.editUsuarioProyecto = async (req, res) => {
   const { id } = req.params;
-  const { montoPago } = req.body;  // Solo se recibe montoPago
+  const { montoPago, montoCuota, montoAhorrado } = req.body;  // Solo se recibe montoPago
+  
+  console.log(req.body)
 
   try {
     // Buscar la relación usuario-proyecto
@@ -123,7 +124,7 @@ exports.editUsuarioProyecto = async (req, res) => {
     }
 
     // Actualizar solo el montoPago
-    await relacion.update({ montoPago });
+    await relacion.update({ montoPago, montoCuota, montoAhorrado });
 
     res.status(200).json({
       message: 'Monto de pago actualizado con éxito',
