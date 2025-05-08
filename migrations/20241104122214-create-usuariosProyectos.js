@@ -34,7 +34,7 @@ module.exports = {
         allowNull: false,
       },
       montoCuota: {
-        type: Sequelize.INTEGER,
+        type: Sequelize.STRING,
         allowNull: false,
       },
       montoAhorrado: {
