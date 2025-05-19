@@ -25,7 +25,8 @@ exports.getUsuariosProyectos = async (req, res) => {
 
 // Crear una nueva relación usuario-proyecto
 exports.createUsuarioProyecto = async (req, res) => {
-  const { dni, proyectoId, montoPago, montoCuota, montoAhorrado } = req.body; // Obtener el DNI desde la solicitud
+  const { dni, proyectoId, montoPago, montoCuota, montoAhorrado, equipoAsignado } = req.body; // Obtener el DNI desde la solicitud
+  console.log(req.body)
   try {
       // Verificar que el proyecto exista
       const proyecto = await Proyectos.findByPk(proyectoId);
@@ -63,7 +64,7 @@ exports.createUsuarioProyecto = async (req, res) => {
       }
 
       // Crear la relación usuario-proyecto
-      const usuarioProyecto = await usuariosProyectos.create({ userId: user.id, proyectoId, montoPago, montoCuota, montoAhorrado });
+      const usuarioProyecto = await usuariosProyectos.create({ userId: user.id, proyectoId, montoPago, montoCuota, montoAhorrado, equipoAsignado });
       return res.status(201).json(usuarioProyecto);
   } catch (error) {
       console.error('Error interno:', error);
@@ -104,10 +105,31 @@ exports.getUsuarioProyecto = async (req, res) => {
     }
 };
 
+exports.getUsuarioProyectoByUserId = async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        const relacion = await usuariosProyectos.findOne({
+            where: { userId: id }, // Filtra por el userId del modelo User
+            attributes: ['equipoAsignado', 'createdAt'],
+            
+        });
+
+        if (!relacion) {
+            return res.status(404).json({ error: 'Relación no encontrada para el usuario' });
+        }
+
+        res.status(200).json(relacion);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error al obtener la relación por usuario' });
+    }
+};
+
 // Editar una relación usuario-proyecto
 exports.editUsuarioProyecto = async (req, res) => {
   const { id } = req.params;
-  const { montoPago, montoCuota, montoAhorrado } = req.body;  // Solo se recibe montoPago
+  const { montoPago, montoCuota, montoAhorrado, equipoAsignado } = req.body;  // Solo se recibe montoPago
   
   console.log(req.body)
 
@@ -124,7 +146,7 @@ exports.editUsuarioProyecto = async (req, res) => {
     }
 
     // Actualizar solo el montoPago
-    await relacion.update({ montoPago, montoCuota, montoAhorrado });
+    await relacion.update({ montoPago, montoCuota, montoAhorrado, equipoAsignado });
 
     res.status(200).json({
       message: 'Monto de pago actualizado con éxito',
