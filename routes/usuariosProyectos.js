@@ -25,6 +25,11 @@ router.get('/:id',
     usuariosProyectosController.getUsuarioProyecto
 );
 
+// Obtener una relación específica
+router.get('/usuario/:id', 
+    usuariosProyectosController.getUsuarioProyectoByUserId
+);
+
 // Editar una relación existente
 router.put('/edit/:id', 
     authtoken,
