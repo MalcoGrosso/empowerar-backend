@@ -1,4 +1,4 @@
-const { User, Proyectos, usuariosProyectos } = require('../models');
+const { User, Proyectos, usuariosProyectos, sequelize } = require('../models');
 const { Op } = require('sequelize');
 
 // Obtener todas las relaciones usuario-proyecto
@@ -129,10 +129,9 @@ exports.getUsuarioProyectoByUserId = async (req, res) => {
 // Editar una relación usuario-proyecto
 exports.editUsuarioProyecto = async (req, res) => {
   const { id } = req.params;
-  const { montoPago, montoCuota, montoAhorrado, equipoAsignado } = req.body;  // Solo se recibe montoPago
+  const { montoPago, montoCuota, montoAhorrado, equipoAsignado, createdAt } = req.body;  // Solo se recibe montoPago
   
-  console.log(req.body)
-
+  
   try {
     // Buscar la relación usuario-proyecto
     const relacion = await usuariosProyectos.findByPk(id);
@@ -144,10 +143,17 @@ exports.editUsuarioProyecto = async (req, res) => {
     if (typeof montoPago !== 'number' || montoPago <= 0) {
       return res.status(400).json({ error: 'El monto de pago debe ser un número válido y mayor a cero' });
     }
-
+    console.log(relacion)
+    console.log(createdAt, 'sdsdssd')
     // Actualizar solo el montoPago
-    await relacion.update({ montoPago, montoCuota, montoAhorrado, equipoAsignado });
-
+    await sequelize.query(
+  'UPDATE usuariosProyectos SET montoPago = ?, montoCuota = ?, montoAhorrado = ?, equipoAsignado = ?, createdAt = ? WHERE id = ?',
+  {
+    replacements: [montoPago, montoCuota, montoAhorrado, equipoAsignado, createdAt, id],
+    type: sequelize.QueryTypes.UPDATE,
+  }
+);
+    console.log(relacion)
     res.status(200).json({
       message: 'Monto de pago actualizado con éxito',
       relacion,
