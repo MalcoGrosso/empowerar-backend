@@ -9,13 +9,13 @@ const app = express();
 
 app.post('/api/login', rateLimit({
   windowMs: 10 * 60 * 1000,
-  max: 100000,
+  max: 10,
   message: 'Demasiados intentos de login. Intente mas tarde.',
 }));
 
 app.use('/api/', rateLimit({
   windowMs: 1 * 60 * 1000,
-  max: 200000,
+  max: 20,
   message: 'Demasiadas solicitudes, aguarde un momento.',
 }));
 
