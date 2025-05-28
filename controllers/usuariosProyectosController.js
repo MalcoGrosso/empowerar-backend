@@ -144,12 +144,12 @@ exports.editUsuarioProyecto = async (req, res) => {
       return res.status(400).json({ error: 'El monto de pago debe ser un número válido y mayor a cero' });
     }
     console.log(relacion)
-    console.log(createdAt, 'sdsdssd')
+    console.log(new Date(createdAt).toISOString().slice(0, 19).replace('T', ' '), 'sdsdssd')
     // Actualizar solo el montoPago
     await sequelize.query(
   'UPDATE usuariosProyectos SET montoPago = ?, montoCuota = ?, montoAhorrado = ?, equipoAsignado = ?, createdAt = ? WHERE id = ?',
   {
-    replacements: [montoPago, montoCuota, montoAhorrado, equipoAsignado, createdAt, id],
+    replacements: [montoPago, montoCuota, montoAhorrado, equipoAsignado, new Date(createdAt).toISOString().slice(0, 19).replace('T', ' '), id],
     type: sequelize.QueryTypes.UPDATE,
   }
 );
