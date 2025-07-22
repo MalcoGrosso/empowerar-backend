@@ -129,8 +129,30 @@ const updateEstadoReclamo = async (req, res) => {
   }
 };
 
+const contarReclamosResueltos = async (req, res) => {
+  try {
+    const totalReclamos = await Reclamo.count();
+
+    if (totalReclamos === 0) {
+      return res.status(200).json({ porcentajeResuelto: 0 });
+    }
+
+    const totalResueltos = await Reclamo.count({
+      where: { estado: 'resuelto' },
+    });
+
+    const porcentajeResuelto = Math.round((totalResueltos / totalReclamos) * 100);
+
+    return res.status(200).json({ porcentajeResuelto });
+  } catch (error) {
+    console.error('Error al calcular el porcentaje de reclamos resueltos:', error);
+    return res.status(500).json({ error: 'Error al calcular el porcentaje' });
+  }
+};
+
 module.exports = {
   createReclamo,
   getReclamos,
   updateEstadoReclamo,
+  contarReclamosResueltos,
 };

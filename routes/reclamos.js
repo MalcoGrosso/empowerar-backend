@@ -23,4 +23,8 @@ router.put('/:id/estado',
     reclamosController.updateEstadoReclamo // Controlador para actualizar el estado del reclamo
 );
 
+router.get('/resueltos',
+     reclamosController.contarReclamosResueltos
+    );
+
 module.exports = router;

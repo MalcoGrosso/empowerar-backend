@@ -11,6 +11,7 @@ const {
     webhookMercadoPago,
     crearPagosManual,
     crearInteresManual,
+    porcentajePagosRealizados,
 } = require('../controllers/pagosController');
 
 // Ruta para crear un nuevo pago
@@ -46,6 +47,8 @@ router.get('/manual/all', crearPagosManual);
 
 // Ruta para realizar la actualizacion de intereses de pagos sin cronJob
 router.get('/manual/interes', crearInteresManual);
+
+router.get('/pagosAlDia', porcentajePagosRealizados )
 
 
 module.exports = router;

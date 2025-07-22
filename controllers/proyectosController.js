@@ -1,5 +1,5 @@
 // controllers/proyectosController.js
-const { Proyectos, usuariosProyectos, electricistasProyectos , User } = require('../models'); // Asegúrate de importar usuariosProyectos y User
+const { Proyectos, usuariosProyectos, electricistasProyectos , User , Pagos} = require('../models'); // Asegúrate de importar usuariosProyectos y User
 
 // Crear un nuevo proyecto
 exports.crearProyecto = async (req, res) => {
@@ -76,15 +76,20 @@ exports.getUsuariosPorProyecto = async (req, res) => {
 
         // Obtener todos los usuarios asignados a este proyecto
         const usuariosAsignados = await usuariosProyectos.findAll({
-            where: { proyectoId }, // Filtrar por proyectoId
-            include: [
-                {
-                    model: User,
-                    as: 'usuario',
-                    attributes: ['id', 'firstName', 'lastName', 'email', 'dni'], // Campos que quieres obtener del usuario
-                },
-            ],
-        });
+      where: { proyectoId },
+      include: [
+        {
+          model: User,
+          as: 'usuario',
+          attributes: ['id', 'firstName', 'lastName', 'email', 'dni'],
+        },
+        {
+          model: Pagos,
+          as: 'pagos', // alias definido en la asociación (si es necesario)
+          attributes: ['id', 'monto', 'estado', 'interes', 'comprobante', 'createdAt'],
+        },
+      ],
+    });
 
         
 
@@ -172,4 +177,43 @@ exports.getProyectosElectricista = async (req, res) => {
     console.error('Error al obtener los proyectos del electricista logueado:', error);
     res.status(500).json({ error: 'Error al obtener los proyectos del electricista' });
   }
+};
+
+
+// Obtener todos los usuarios asignados a un proyecto específico
+exports.getUsuariosPorProyectoPagos = async (req, res) => {
+    const { proyectoId } = req.params;
+
+    try {
+        // Buscar el proyecto por ID
+        const proyecto = await Proyectos.findByPk(proyectoId);
+        if (!proyecto) {
+            return res.status(404).json({ error: 'Proyecto no encontrado' });
+        }
+
+        // Obtener todos los usuarios asignados a este proyecto
+        const usuariosAsignados = await usuariosProyectos.findAll({
+            where: { proyectoId }, // Filtrar por proyectoId
+            include: [
+                {
+                    model: User,
+                    as: 'usuario',
+                    attributes: ['id', 'firstName', 'lastName', 'email', 'dni'], // Campos que quieres obtener del usuario
+                },
+            ],
+        });
+
+        
+
+              // Si no hay electricistas asignados, retornar un arreglo vacío con un mensaje
+      if (usuariosAsignados.length === 0) {
+        return res.status(200).json([]); // Respuesta vacía
+    }
+
+
+        res.status(200).json(usuariosAsignados);
+    } catch (error) {
+        console.error('Error al obtener los usuarios por proyecto:', error);
+        res.status(500).json({ error: 'Error al obtener los usuarios asignados al proyecto' });
+    }
 };

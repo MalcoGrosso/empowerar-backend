@@ -118,3 +118,18 @@ exports.deleteUser = async (req, res) => {
     res.status(500).json({ error: 'Error al actualizar el estado del usuario' });
   }
 };
+
+exports.contarUsuarios = async (req, res) => {
+  try {
+    const totalUsuarios = await User.count({
+      where: {
+        role: 'usuario'
+      }
+    });
+
+    res.status(200).json({ totalUsuarios });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al contar los usuarios' });
+  }
+};

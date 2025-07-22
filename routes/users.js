@@ -46,5 +46,8 @@ router.put('/delete/:id',
     userController.deleteUser
 );
 
+router.get('/contar', 
+    userController.contarUsuarios
+);
 
 module.exports = router;

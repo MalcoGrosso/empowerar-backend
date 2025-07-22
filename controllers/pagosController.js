@@ -155,63 +155,6 @@ schedule.scheduleJob(CRON_UPDATE_INTERES_PAGO, () => {
   crearInteresAuto();
 });
 
-
-/*
-schedule.scheduleJob(process.env.CRON_UPDATE_INTERES_PAGO, async () => {
-    try {
-        // Obtener los pagos pendientes de los usuarios
-        const pagosPendientes = await Pagos.findAll({
-            where: {
-                estado: 'pendiente', // Solo pagos con estado pendiente
-                interes: false, // Solo pagos que aún no tienen interés
-            },
-        });
-
-        console.log(`Se encontraron ${pagosPendientes.length} pagos pendientes.`);
-
-        // Iterar sobre cada pago pendiente
-        for (const pago of pagosPendientes) {
-            // Buscar el usuarioProyecto asociado al pago
-            const usuarioProyecto = await usuariosProyectos.findOne({
-                where: {
-                    id: pago.usuariosProyectosId, // Usar el ID de usuarioProyecto asociado al pago
-                },
-                include: [
-                    {
-                        model: Proyectos,
-                        as: 'proyecto', // Incluir el proyecto relacionado
-                        attributes: ['montoInteres'], // Obtener el campo montoInteres del proyecto
-                    },
-                ],
-            });
-
-            if (!usuarioProyecto) {
-                console.log(`No se encontró usuarioProyecto para el pago con ID: ${pago.id}`);
-                continue; // Si no se encuentra el usuarioProyecto, continuar con el siguiente pago
-            }
-
-            // Obtener la tasa de interés del proyecto
-            const tasaInteres = usuarioProyecto.proyecto.montoInteres / 100; // Suponiendo que montoInteres es un valor en porcentaje
-
-            // Calcular el nuevo monto con el interés
-            const nuevoMonto = pago.monto * (1 + tasaInteres);
-
-            // Actualizar el pago con el interés y el nuevo monto
-            await pago.update({
-                monto: nuevoMonto, // Nuevo monto con el interés añadido
-                interes: true, // Cambiar el interés a true
-            });
-
-            console.log(`Pago actualizado para el usuarioProyecto ID: ${pago.usuariosProyectosId}, nuevo monto: ${nuevoMonto}`);
-        }
-    } catch (error) {
-        console.error('Error al actualizar los pagos:', error);
-    }
-});
-
-
-*/
-
 // Obtener los pagos de un usuario
 exports.obtenerPagosDeUsuario = async (req, res) => {
   try {
@@ -387,5 +330,30 @@ exports.webhookMercadoPago = async (req, res) => {
   } catch (error) {
     console.error("Error en el webhook de Mercado Pago:", error);
     res.status(500).json({ message: "Error en el webhook.", error });
+  }
+};
+
+exports.porcentajePagosRealizados = async (req, res) => {
+  try {
+    const totalPagos = await Pagos.count();
+
+    if (totalPagos === 0) {
+      return res.status(200).json({ porcentajePagos: 0 });
+    }
+
+    const pagosImpagos = await Pagos.count({
+      where: {
+        estado: {
+          [Op.ne]: 'pagado', // Estado diferente a 'pagado'
+        },
+      },
+    });
+
+    const porcentajePagos = Math.round((1 - pagosImpagos / totalPagos) * 100);
+
+    res.status(200).json({ porcentajePagos });
+  } catch (error) {
+    console.error('Error al calcular el porcentaje de pagos:', error);
+    res.status(500).json({ error: 'Error al calcular el porcentaje de pagos' });
   }
 };
