@@ -1,6 +1,6 @@
 const schedule = require('node-schedule');
 const { Op } = require('sequelize');
-const { Pagos, usuariosProyectos, Proyectos } = require('../models');
+const { Pagos, usuariosProyectos, Proyectos, User } = require('../models');
 const { MercadoPagoConfig, Preference, Payment } = require('mercadopago');
 
 require('dotenv').config();
@@ -36,25 +36,40 @@ exports.actualizarPago = async (req, res) => {
 
 exports.crearPagosManual = async (req, res) => {
   console.log('Ejecutando MANUALMENTE la tarea de pagos automáticos...');
-  await crearPagosAutomaticos()
+ // await crearPagosAutomaticos()
   res.status(200).json({ message: 'Ejecucion de creacion de pagos manual realizada.' })
 }
 
 exports.crearInteresManual = async (req, res) => {
   console.log('Ejecutando MANUALMENTE la tarea de intereses automáticos...');
-  await crearInteresAuto()
+ // await crearInteresAuto()
   res.status(200).json({ message: 'Ejecucion de actualizacion de pagos por interes realizada.' })
 }
 
 async function crearPagosAutomaticos() {
   try {
-    // Obtener todos los usuariosProyectos
-    const usuariosProyectosList = await usuariosProyectos.findAll();
+    // Obtener todos los usuariosProyectos junto con su usuario relacionado
+    const usuariosProyectosList = await usuariosProyectos.findAll({
+      include: [
+        {
+          model: User,
+          as: 'usuario', // Este alias debe coincidir con el definido en la asociación inversa
+          attributes: ['estado']
+        }
+      ]
+    });
+
     console.log(`Se encontraron ${usuariosProyectosList.length} usuariosProyectos.`);
 
     for (const usuarioProyecto of usuariosProyectosList) {
       const monto = usuarioProyecto.montoPago;
       const usuariosProyectosId = usuarioProyecto.id;
+
+      // Validar si el usuario está inactivo
+      if (!usuarioProyecto.usuario?.estado) {
+        console.log(`Usuario inactivo para usuarioProyecto ID: ${usuariosProyectosId}, no se crea el pago.`);
+        continue;
+      }
 
       // Verificar si ya existe un pago para este usuarioProyecto en el mes actual
       const fechaInicioMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -335,25 +350,92 @@ exports.webhookMercadoPago = async (req, res) => {
 
 exports.porcentajePagosRealizados = async (req, res) => {
   try {
-    const totalPagos = await Pagos.count();
+    // Primer día del mes actual
+    const inicioMes = new Date();
+    inicioMes.setDate(1);
+    inicioMes.setHours(0, 0, 0, 0);
+
+    // Último día del mes actual
+    const finMes = new Date(inicioMes);
+    finMes.setMonth(finMes.getMonth() + 1);
+    finMes.setDate(0);
+    finMes.setHours(23, 59, 59, 999);
+
+    // Total de pagos realizados (estado: 'pagado')
+    const totalPagos = await Pagos.count({
+      where: {
+        estado: 'pagado',
+      },
+    });
 
     if (totalPagos === 0) {
       return res.status(200).json({ porcentajePagos: 0 });
     }
 
+    // Pagos pendientes que NO sean del mes actual (usamos createdAt)
     const pagosImpagos = await Pagos.count({
       where: {
-        estado: {
-          [Op.ne]: 'pagado', // Estado diferente a 'pagado'
+        estado: 'pendiente',
+        createdAt: {
+          [Op.notBetween]: [inicioMes, finMes],
         },
       },
     });
 
-    const porcentajePagos = Math.round((1 - pagosImpagos / totalPagos) * 100);
+    const porcentajePagos = Math.round((1 - pagosImpagos / (totalPagos + pagosImpagos)) * 100);
 
     res.status(200).json({ porcentajePagos });
   } catch (error) {
     console.error('Error al calcular el porcentaje de pagos:', error);
     res.status(500).json({ error: 'Error al calcular el porcentaje de pagos' });
+  }
+};
+
+exports.eliminarPagosDeUsuariosInactivosDelMesActual = async (req, res) => {
+  try {
+    const now = new Date();
+    const inicioMes = new Date(now.getFullYear(), now.getMonth(), 1);
+    const finMes = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999); // hasta el final del día
+
+    const pagosParaEliminar = await Pagos.findAll({
+      where: {
+        createdAt: {
+          [Op.gte]: inicioMes,
+          [Op.lte]: finMes,
+        },
+      },
+      include: [
+        {
+          model: usuariosProyectos,
+          as: 'usuarioProyecto',
+          required: true,
+          include: [
+            {
+              model: User,
+              as: 'usuario',
+              required: true,
+              where: {
+                estado: 0, // Usuario inactivo
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    for (const pago of pagosParaEliminar) {
+      await pago.destroy();
+    }
+
+    res.status(200).json({
+      message: 'Proceso de eliminación completado.',
+      pagosEliminados: pagosParaEliminar.length,
+    });
+  } catch (error) {
+    console.error('Error al eliminar pagos de usuarios inactivos:', error);
+    res.status(500).json({
+      message: 'Ocurrió un error al eliminar pagos de usuarios inactivos.',
+      error: error.message,
+    });
   }
 };

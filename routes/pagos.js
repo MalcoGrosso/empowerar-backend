@@ -12,6 +12,7 @@ const {
     crearPagosManual,
     crearInteresManual,
     porcentajePagosRealizados,
+    eliminarPagosDeUsuariosInactivosDelMesActual,
 } = require('../controllers/pagosController');
 
 // Ruta para crear un nuevo pago
@@ -49,6 +50,9 @@ router.get('/manual/all', crearPagosManual);
 router.get('/manual/interes', crearInteresManual);
 
 router.get('/pagosAlDia', porcentajePagosRealizados )
+
+router.delete('/manual/eliminarPagosDeUsuariosInactivosDelMesActual',
+    eliminarPagosDeUsuariosInactivosDelMesActual);
 
 
 module.exports = router;
